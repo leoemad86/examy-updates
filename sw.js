@@ -1,5 +1,5 @@
 /* Examy Studio — service worker: app shell cache, auto-update */
-const CACHE='examy-studio-v2.2-2';
+const CACHE='examy-studio-v2.2-3';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));

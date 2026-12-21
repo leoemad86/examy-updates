@@ -5977,9 +5977,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 </script>
 
 <style>
-body{padding-top:env(safe-area-inset-top)}
-/* إصلاح آيفون: شريط أدوات المعاينة كاملاً تحت شريط الحالة دون قص */
-#pv{padding-top:env(safe-area-inset-top);background:var(--surface)}
+/* شريط الحالة: بعض المتصفحات/أوضاع الشاشة الرئيسية تبلّغ safe-area بصفر رغم رسم المحتوى تحت شريط الحالة،
+   فنفرض حداً أدنى بارتفاع شريط حالة نموذجي في وضع standalone/fullscreen على أجهزة اللمس فقط،
+   ونأخذ قيمة safe-area إن كانت أكبر (آيفون بنتوء/جزيرة)، فلا فراغ زائد في تبويب المتصفح أو سطح المكتب. */
+:root{--sat:env(safe-area-inset-top,0px);--status-fallback:0px}
+@media (display-mode:standalone) and (hover:none),(display-mode:fullscreen) and (hover:none){
+  :root{--status-fallback:48px}
+}
+html.is-standalone{--status-fallback:48px}
+body{padding-top:max(var(--sat),var(--status-fallback))}
+/* إصلاح شريط أدوات المعاينة: كاملاً تحت شريط الحالة دون تداخل */
+#pv{padding-top:max(var(--sat),var(--status-fallback));background:var(--surface)}
+.welcome-screen{padding-top:max(20px,var(--sat),var(--status-fallback))}
+.mdl-bk{padding-top:max(14px,var(--sat),var(--status-fallback))}
 .pv-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;width:100%}
 .pv-bar .btn{flex:none;min-width:0;min-height:34px;padding:4px 4px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-bar #pClose{order:0}
@@ -5995,7 +6005,8 @@ body{padding-top:env(safe-area-inset-top)}
 <script>
 (function(){
   try{
-    var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+    var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+    if(standalone && (window.matchMedia('(hover: none)').matches || /iPhone|iPad|iPod/.test(navigator.userAgent))) document.documentElement.classList.add('is-standalone');
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios && !standalone && !localStorage.getItem('examy_ios_help_seen'))
       setTimeout(function(){document.getElementById('iosInstallHelp').style.display='block'},1200);
