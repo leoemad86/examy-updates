@@ -1236,7 +1236,7 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   @page{size:A4 portrait;margin:0}
   body{background:#fff!important;height:auto!important;overflow:visible!important}
   .welcome-screen,.screen,#toast,.mdl-bk,.pv-bar,.pv-fbar{display:none!important}
-  #pv{display:block!important;position:static!important;background:none!important}
+  #pv{display:block!important;position:static!important;background:none!important;padding-top:0!important}
   .pv-body{overflow:visible!important;padding:0!important}
   .pv-wrap{zoom:1!important;width:auto!important}
   .pv-page{
@@ -2211,7 +2211,7 @@ function renderInfoForm() {
       <div class="switch-row">
         <div>
           <span class="fld-lbl" style="margin:0">البسملة في الترويسة</span>
-          <span class="fld-sub">تظهر أعلى الورقة في المنتصف</span>
+          <span class="fld-sub">تظهر فوق شعار المدرسة</span>
         </div>
         <button type="button" class="toggle-sw ${state.showBasmala ? 'on' : ''}" onclick="state.showBasmala=!state.showBasmala;renderInfoForm();autoSave()"></button>
       </div>
@@ -4283,10 +4283,10 @@ function buildHeaderHTML(meta) {
     : '';
 
   return `
-    ${state.showBasmala ? `<div class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : ''}
     <div class="exam-header">
       <div class="hdr-s">${sLines.join('<br>')}</div>
       <div class="hdr-c">
+        ${state.showBasmala ? `<div class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : ''}
         ${logoHTML}
         ${state.examType ? `<div class="exam-type">${esc(state.examType)}</div>` : ''}
         ${state.showExamTitle !== false && state.examTitle && hdrPosOf('examTitle') === 'c' ? `<div class="exam-title">${formatInlineText(esc(state.examTitle))}</div>` : ''}

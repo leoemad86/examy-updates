@@ -1,6 +1,6 @@
 /* Examy Studio — service worker: instant launch from cache, background update.
    Never touches localStorage: user exams/bank live there and must survive every update. */
-const CACHE='examy-studio-v2.2-6';
+const CACHE='examy-studio-v2.2-8';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   /* Tolerate a single missing asset: a failed addAll would block the update forever
