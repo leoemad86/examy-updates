@@ -11,6 +11,24 @@
 <meta name="description" content="إعداد وتنسيق الامتحانات المدرسية وطباعتها">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- iOS launch screens: without these, standalone launch is black until first paint of the 4MB page -->
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/splash-1536x2048.png">
+<link rel="apple-touch-startup-image" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/splash-1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash/splash-2048x2732.png">
+<style>/* critical paint: never a black page, even before the main stylesheet parses or if JS fails */
+html,body{background:#F6F8F7}
+#splash{animation:splashFailsafe .5s ease 4s forwards}
+@keyframes splashFailsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+</style>
+
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Examy Studio PRO</title>
 <style>
@@ -947,6 +965,11 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 }
 .logo-box img{width:100%;height:100%;object-fit:cover}
 .exam-title{font-size:calc(17px * var(--fs));font-weight:800;color:var(--accent)}
+.basmala{text-align:center;font-size:calc(16px * var(--fs));font-weight:800;color:var(--accent);margin-bottom:calc(6px * var(--fs))}
+.exam-type{font-size:calc(14px * var(--fs));font-weight:800;color:var(--accent)}
+.side-seg{display:flex;background:var(--primary-soft-2);border-radius:10px;padding:3px;gap:3px;flex-shrink:0}
+.side-seg button{border:none;background:transparent;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:800;cursor:pointer;color:var(--muted);font-family:inherit}
+.side-seg button.on{background:var(--surface);color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .student-line{
   border:1px solid #cbd5e1;border-radius:calc(6px * var(--fs));
   padding:calc(4px * var(--fs)) calc(10px * var(--fs));margin-bottom:calc(8px * var(--fs));
@@ -1564,6 +1587,9 @@ let state = {
   showStudentLine: false,
   logo: '',
   showLogo: true,
+  showBasmala: false,
+  examType: '',
+  hdrPos: { ministry:'r', school:'r', grade:'r', subject:'r', examTitle:'c', term:'l', year:'l', duration:'l', totalMax:'l' },
   optionalCount: 0,
   topNote: '',
   paperLang: 'ar',
@@ -2114,13 +2140,32 @@ function choiceNew() {
 }
 
 /* Step 3: Paper Info Form */
-function eyeField(label, key, showKey, placeholder = '') {
+const HDR_POS_DEFAULT = { ministry:'r', school:'r', grade:'r', subject:'r', examTitle:'c', term:'l', year:'l', duration:'l', totalMax:'l' };
+function hdrPosOf(key) {
+  const p = state.hdrPos && state.hdrPos[key];
+  return ['r','c','l'].includes(p) ? p : (HDR_POS_DEFAULT[key] || 'r');
+}
+function setHdrPos(key, pos) {
+  if (!state.hdrPos || typeof state.hdrPos !== 'object') state.hdrPos = {};
+  state.hdrPos[key] = pos;
+  renderInfoForm();
+  autoSave();
+}
+function eyeField(label, key, showKey, placeholder = '', side = false) {
   const on = state[showKey] !== false;
+  const pos = hdrPosOf(key);
+  const sideHTML = side ? `
+      <div class="side-seg" title="موضع المعلومة في الترويسة">
+        <button type="button" class="${pos === 'r' ? 'on' : ''}" onclick="setHdrPos('${key}','r')">يمين</button>
+        ${key === 'examTitle' ? `<button type="button" class="${pos === 'c' ? 'on' : ''}" onclick="setHdrPos('${key}','c')">وسط</button>` : ''}
+        <button type="button" class="${pos === 'l' ? 'on' : ''}" onclick="setHdrPos('${key}','l')">يسار</button>
+      </div>` : '';
   return `
     <div class="fld">
       <label class="fld-lbl">${label}</label>
       <div class="inp-eye">
         <input value="${esc(state[key] ?? '')}" placeholder="${esc(placeholder)}" oninput="state['${key}']=this.value;autoSave()">
+        ${sideHTML}
         <button type="button" class="eye-btn ${on ? '' : 'off'}" onclick="toggleVis('${showKey}')" title="إظهار أو إخفاء في الورقة">${on ? '👁️' : '🙈'}</button>
       </div>
     </div>`;
@@ -2140,16 +2185,16 @@ function renderInfoForm() {
   const m = getMargins();
   $('infoFormBody').innerHTML = `
     <div class="card-box">
-      ${eyeField('اسم المدرسة', 'school', 'showSchool', 'مثلاً: القبس الابتدائية للبنات (اختياري)')}
-      ${eyeField('عنوان الامتحان', 'examTitle', 'showExamTitle')}
-      ${eyeField('المرحلة والصف', 'grade', 'showGrade')}
-      ${eyeField('المادة', 'subject', 'showSubject')}
-      ${eyeField('الكورس / الدور', 'term', 'showTerm')}
-      ${eyeField('السنة الدراسية', 'year', 'showYear')}
-      ${eyeField('المدة', 'duration', 'showDuration')}
-      ${eyeField('الدرجة الكلية', 'totalMax', 'showTotalMax')}
+      ${eyeField('اسم المدرسة', 'school', 'showSchool', 'مثلاً: القبس الابتدائية للبنات (اختياري)', true)}
+      ${eyeField('عنوان الامتحان', 'examTitle', 'showExamTitle', '', true)}
+      ${eyeField('المرحلة والصف', 'grade', 'showGrade', '', true)}
+      ${eyeField('المادة', 'subject', 'showSubject', '', true)}
+      ${eyeField('الكورس / الدور', 'term', 'showTerm', '', true)}
+      ${eyeField('السنة الدراسية', 'year', 'showYear', '', true)}
+      ${eyeField('المدة', 'duration', 'showDuration', '', true)}
+      ${eyeField('الدرجة الكلية', 'totalMax', 'showTotalMax', '', true)}
       ${eyeField('اسم المعلّم', 'teacherName', 'showTeacherName', 'يظهر أسفل الورقة (اختياري)')}
-      ${eyeField('المديرية / الوزارة', 'ministry', 'showMinistry')}
+      ${eyeField('المديرية / الوزارة', 'ministry', 'showMinistry', '', true)}
 
       <div class="fld">
         <label class="fld-lbl">صفة المعلّم في الورقة</label>
@@ -2164,6 +2209,21 @@ function renderInfoForm() {
       </div>
 
       <div class="switch-row">
+        <div>
+          <span class="fld-lbl" style="margin:0">البسملة في الترويسة</span>
+          <span class="fld-sub">تظهر أعلى الورقة في المنتصف</span>
+        </div>
+        <button type="button" class="toggle-sw ${state.showBasmala ? 'on' : ''}" onclick="state.showBasmala=!state.showBasmala;renderInfoForm();autoSave()"></button>
+      </div>
+
+      <div class="fld" style="margin-top:12px">
+        <label class="fld-lbl">نوع الامتحان (تحت شعار المدرسة)</label>
+        <div class="chips-wrap">
+          ${[['','بدون'],['نصف السنة','نصف سنة'],['الدور الأول','دور أول'],['الدور الثاني','دور ثاني']].map(([v,l]) => `<button type="button" class="chip-pill ${(state.examType || '') === v ? 'on' : ''}" onclick="state.examType='${v}';renderInfoForm();autoSave()">${l}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="switch-row" style="margin-top:8px">
         <span class="fld-lbl" style="margin:0">سطر اسم الطالب والشعبة</span>
         <button type="button" class="toggle-sw ${state.showStudentLine ? 'on' : ''}" onclick="state.showStudentLine=!state.showStudentLine;renderInfoForm();autoSave()"></button>
       </div>
@@ -2174,6 +2234,7 @@ function renderInfoForm() {
           <span class="fld-sub">اختياري — يظهر في منتصف أعلى الورقة لكل المواد</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="toggle-sw ${state.showLogo !== false ? 'on' : ''}" title="إظهار أو إخفاء شعار المدرسة" onclick="state.showLogo=!(state.showLogo!==false);renderInfoForm();autoSave()"></button>
           ${state.logo ? `<button type="button" class="btn" style="color:var(--danger)" onclick="state.logo='';renderInfoForm();autoSave()">حذف</button>` : ''}
           <button type="button" class="chip-pill on" onclick="$('logoFileInp').click()">🖼️ ${state.logo ? 'تغيير الشعار' : 'إضافة شعار'}</button>
         </div>
@@ -4200,28 +4261,35 @@ function buildHeaderHTML(meta) {
     student: L === 'en' ? 'Student Name:' : L === 'fr' ? 'Nom :' : L === 'tr' ? 'Adı Soyadı:' : L === 'ku' ? 'ناوی قوتابی:' : 'اسم الطالب:',
     sec: L === 'en' ? 'Section:' : L === 'fr' ? 'Groupe :' : L === 'tr' ? 'Şube:' : L === 'ku' ? 'هۆبە:' : 'الشعبة:'
   };
-  const sLines = [];
-  if (state.showMinistry !== false && state.ministry) sLines.push(esc(state.ministry));
-  if (state.showSchool !== false && state.school) sLines.push(esc(state.school));
-  if (state.showGrade !== false && state.grade) sLines.push(`${lbl.grade} ${formatInlineText(esc(state.grade))}`);
-  if (state.showSubject !== false && state.subject) sLines.push(`${lbl.subj} ${formatInlineText(esc(state.subject))}`);
-
-  const eLines = [];
-  if (state.showTerm !== false && state.term) eLines.push(formatInlineText(esc(state.term)));
-  if (state.showYear !== false && state.year) eLines.push(formatNum(esc(state.year)));
-  if (state.showDuration !== false && state.duration) eLines.push(`${lbl.time} ${formatInlineText(esc(state.duration))}`);
-  if (state.showTotalMax !== false && state.totalMax) eLines.push(`${lbl.max} ${formatNum(state.totalMax)}`);
+  const hdrFields = [
+    ['ministry', state.showMinistry !== false && state.ministry ? esc(state.ministry) : ''],
+    ['school', state.showSchool !== false && state.school ? esc(state.school) : ''],
+    ['grade', state.showGrade !== false && state.grade ? `${lbl.grade} ${formatInlineText(esc(state.grade))}` : ''],
+    ['subject', state.showSubject !== false && state.subject ? `${lbl.subj} ${formatInlineText(esc(state.subject))}` : ''],
+    ['examTitle', state.showExamTitle !== false && state.examTitle && hdrPosOf('examTitle') !== 'c' ? formatInlineText(esc(state.examTitle)) : ''],
+    ['term', state.showTerm !== false && state.term ? formatInlineText(esc(state.term)) : ''],
+    ['year', state.showYear !== false && state.year ? formatNum(esc(state.year)) : ''],
+    ['duration', state.showDuration !== false && state.duration ? `${lbl.time} ${formatInlineText(esc(state.duration))}` : ''],
+    ['totalMax', state.showTotalMax !== false && state.totalMax ? `${lbl.max} ${formatNum(state.totalMax)}` : '']
+  ];
+  const sLines = [], eLines = [];
+  for (const [key, line] of hdrFields) {
+    if (!line) continue;
+    (hdrPosOf(key) === 'l' ? eLines : sLines).push(line);
+  }
 
   const logoHTML = state.showLogo !== false
     ? `<div class="logo-box" data-logo>${state.logo ? `<img src="${state.logo}" alt="Logo">` : (L === 'en' ? 'School<br>Logo' : 'شعار<br>المدرسة')}</div>`
     : '';
 
   return `
+    ${state.showBasmala ? `<div class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : ''}
     <div class="exam-header">
       <div class="hdr-s">${sLines.join('<br>')}</div>
       <div class="hdr-c">
         ${logoHTML}
-        ${state.showExamTitle !== false && state.examTitle ? `<div class="exam-title">${formatInlineText(esc(state.examTitle))}</div>` : ''}
+        ${state.examType ? `<div class="exam-type">${esc(state.examType)}</div>` : ''}
+        ${state.showExamTitle !== false && state.examTitle && hdrPosOf('examTitle') === 'c' ? `<div class="exam-title">${formatInlineText(esc(state.examTitle))}</div>` : ''}
       </div>
       <div class="hdr-e">${eLines.join('<br>')}</div>
     </div>
@@ -5985,13 +6053,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   :root{--status-fallback:48px}
 }
 html.is-standalone{--status-fallback:48px}
-body{padding-top:max(var(--sat),var(--status-fallback))}
+:root{--status-top:max(var(--sat),var(--status-fallback))}
+/* توافق جميع الهواتف: كل رؤوس الشاشات تحت شريط الحالة، دون حشوة جسم مضاعفة */
+.app-hdr{padding-top:calc(12px + var(--status-top))}
 /* إصلاح شريط أدوات المعاينة: كاملاً تحت شريط الحالة دون تداخل */
-#pv{padding-top:max(var(--sat),var(--status-fallback));background:var(--surface)}
-.welcome-screen{padding-top:max(20px,var(--sat),var(--status-fallback))}
-.mdl-bk{padding-top:max(14px,var(--sat),var(--status-fallback))}
-.pv-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;width:100%}
-.pv-bar .btn{flex:none;min-width:0;min-height:34px;padding:4px 4px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pv{padding-top:var(--status-top);background:var(--surface)}
+/* لا عنصر قابل للضغط أو عنوان داخل منطقة شريط الحالة أبداً */
+#splash{padding-top:var(--status-top)}
+#updateBlock{padding-top:calc(28px + var(--status-top))!important}
+.mdl{max-height:calc(100dvh - var(--status-top) - 28px)}
+.welcome-screen{padding-top:calc(20px + var(--status-top))}
+.mdl-bk{padding-top:calc(14px + var(--status-top))}
+.pv-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;width:100%;box-sizing:border-box}
+.pv-bar .btn{flex:none;min-width:0;min-height:48px;padding:8px 4px;font-size:13px;white-space:normal;line-height:1.25;overflow:hidden}
+.pv-fbar .btn,.pv-fbar .seg-ctrl button{min-height:44px}
+.pv-fbar{gap:6px 10px;padding:8px}
 .pv-bar #pClose{order:0}
 .pv-bar #pInfo{grid-column:1/-1;order:99;text-align:center;white-space:normal}
 .pv-fbar{width:100%}
@@ -6017,7 +6093,10 @@ body{padding-top:max(var(--sat),var(--status-fallback))}
         reg.addEventListener('updatefound',function(){
           var nw=reg.installing; if(!nw)return;
           nw.addEventListener('statechange',function(){
-            if(nw.state==='activated' && navigator.serviceWorker.controller) location.reload();
+            if(nw.state==='activated' && navigator.serviceWorker.controller){
+              var reloaded=false; try{ reloaded=sessionStorage.getItem('examy_sw_reloaded')==='1'; if(!reloaded) sessionStorage.setItem('examy_sw_reloaded','1'); }catch(e){}
+              if(!reloaded) location.reload();
+            }
           });
         });
       }).catch(function(){});
