@@ -4557,28 +4557,46 @@ function openPreview() {
   ov.querySelector('#pPrint').onclick = () => { clearSel(); window.print(); };
   ov.querySelector('#pShare').onclick = async () => {
     clearSel();
-    if (!window.AndroidBridge || !AndroidBridge.shareBase64) { window.print(); return; }
     const btn = ov.querySelector('#pShare'); btn.disabled = true; btn.textContent = '⏳ جاري إنشاء PDF...';
     try {
-      const pages = ov.querySelectorAll('.pv-page');
+      /* Real A4 PDF rendered from the preview itself, so the app margins are
+         kept exactly and iOS print adds no margins, URL or date of its own.
+         Split mode: the whole sheet (both halves + cut line) is one page. */
+      const pages = ov.querySelectorAll('.pv-sheet, .pv-page:not(.pv-half-h)');
+      if (!pages.length) throw new Error('no pages');
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       for (let i = 0; i < pages.length; i++) {
+        btn.textContent = '⏳ إنشاء PDF ' + (i + 1) + '/' + pages.length + '...';
         const holder = document.createElement('div');
         holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;zoom:1';
         const clone = pages[i].cloneNode(true);
-        clone.style.zoom = '1'; clone.style.width = '794px'; clone.style.margin = '0';
+        clone.querySelectorAll('.rs-h').forEach(h => h.remove());
+        clone.querySelectorAll('.rs-sel,.shp-mv.sel').forEach(x => x.classList.remove('rs-sel', 'sel'));
+        clone.style.zoom = '1'; clone.style.width = '794px'; clone.style.height = '1123px';
+        clone.style.margin = '0'; clone.style.boxShadow = 'none';
         holder.appendChild(clone); document.body.appendChild(holder);
-        const canvas = await html2canvas(clone, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, windowWidth: 1200 });
+        /* scale 3 on 794px = 2382px across A4, about 288dpi print quality */
+        const canvas = await html2canvas(clone, { scale: 3, useCORS: true, backgroundColor: '#ffffff', width: 794, height: 1123, windowWidth: 1200, logging: false });
         holder.remove();
         const img = canvas.toDataURL('image/jpeg', 0.92);
         if (i > 0) pdf.addPage();
         pdf.addImage(img, 'JPEG', 0, 0, 210, 297);
       }
-      const b64 = pdf.output('datauristring').split(',')[1];
-      AndroidBridge.shareBase64((state.examTitle || 'exam') + '.pdf', 'application/pdf', b64);
-    } catch (e) { toast('تعذّر إنشاء PDF للمشاركة'); }
+      const name = ((state.examTitle || 'exam').replace(/[\\/:*?"<>|]/g, '').trim() || 'exam') + '.pdf';
+      if (window.AndroidBridge && AndroidBridge.shareBase64) {
+        AndroidBridge.shareBase64(name, 'application/pdf', pdf.output('datauristring').split(',')[1]);
+      } else {
+        const file = new File([pdf.output('blob')], name, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: name });
+        } else {
+          downloadBlob(file, name);
+          toast('تم تنزيل ملف PDF');
+        }
+      }
+    } catch (e) { if (!e || e.name !== 'AbortError') toast('تعذّر إنشاء PDF للمشاركة'); }
     btn.disabled = false; btn.textContent = '📤 مشاركة PDF';
   };
   ov.querySelector('#pWord').onclick = () => exportWordDoc();
