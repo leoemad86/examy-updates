@@ -1,0 +1,38 @@
+name: Publish PWA
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract PWA package to repository root
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/pwa && mkdir -p /tmp/pwa
+          unzip -q examy-studio-publish-pwa.zip -d /tmp/pwa
+          find /tmp/pwa -maxdepth 3 -type f | sort
+          SRC=/tmp/pwa
+          if [ ! -f "$SRC/index.html" ]; then
+            CANDIDATE=$(find /tmp/pwa -mindepth 2 -maxdepth 3 -name index.html | head -n 1)
+            test -n "$CANDIDATE"
+            SRC=$(dirname "$CANDIDATE")
+          fi
+          test -f "$SRC/index.html"
+          test -f "$SRC/update.json"
+          grep -Eq '"minVersionCode"[[:space:]]*:[[:space:]]*35' "$SRC/update.json"
+          for p in index.html manifest.json sw.js update.json icons splash examy-studio2.0.apk examy-studio-publish-pwa.zip __MACOSX; do rm -rf "$p"; done
+          cp -a "$SRC"/. .
+          rm -rf examy-studio-publish-pwa.zip examy-studio2.0.apk __MACOSX
+          ls -la
+          cat update.json
+      - name: Commit published PWA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish Examy Studio versionCode 35 PWA"
+          git push
