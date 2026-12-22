@@ -1,6 +1,8 @@
 {
-  "minVersionCode": 19,
-  "latestVersion": "2.3",
   "apkUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
-  "message": "حدّث التطبيق حتى تكمل العمل"
+  "downloadUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
+  "latestVersion": "2.3",
+  "latestVersionCode": 35,
+  "message": "حدّث التطبيق حتى تكمل العمل",
+  "minVersionCode": 35
 }
