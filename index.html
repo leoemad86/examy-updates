@@ -651,6 +651,7 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   font-size:14.5px;font-weight:700;line-height:1.75;outline:none;background:var(--surface);
 }
 .q-title-ed:focus{border-color:var(--primary)}
+.mx-bidi{unicode-bidi:isolate;direction:ltr}
 .q-title-ed:empty:before{content:attr(data-ph);color:var(--muted);font-weight:600}
 
 /* Arabic Diacritics Strip */
@@ -2839,7 +2840,7 @@ function renderWorkspace() {
         <div class="q-pre-ed" contenteditable="true" data-qi="${qi}"
              data-ph="${state.paperLang === 'en' ? 'Optional line before the question...' : 'سطر اختياري قبل السؤال...'}"
              onfocus="setActiveFocus(${qi},-1,this)"
-             onblur="syncPre(${qi},this)">${styleHarakatHTML(cleanHTML(q.pre || ''))}</div>
+             oninput="syncPreLive(${qi},this)" onclick="fixParenCaret(this)" onblur="syncPre(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.pre || '')))}</div>
         <button type="button" class="q-mini-btn q-pre-del" onclick="removePre(${qi})" title="حذف السطر">✕</button>
       </div>` : `<button type="button" class="q-pre-add" onclick="addPre(${qi})">${state.paperLang === 'en' ? '+ Line before question' : '+ سطر اختياري قبل السؤال'}</button>`}</div>
       <div class="q-card-top">
@@ -2861,7 +2862,7 @@ function renderWorkspace() {
       <div class="q-title-ed" contenteditable="true" data-qi="${qi}" data-field="title"
            data-ph="${state.paperLang === 'en' ? 'Write question text here...' : 'اكتب نص السؤال... (يمكن تركه فارغاً إذا كان للسؤال فروع)'}"
            onfocus="setActiveFocus(${qi},-1,this)"
-           onblur="syncTitle(${qi},this)">${styleHarakatHTML(cleanHTML(q.title || ''))}</div>
+           oninput="syncTitleLive(${qi},this)" onclick="fixParenCaret(this)" onblur="syncTitle(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.title || '')))}</div>
 
       ${isHarakatSubj() ? `<div class="harakat-bar" aria-label="حركات الحروف العربية">
         <span class="harakat-lbl">الحركات:</span>
@@ -2921,7 +2922,7 @@ function renderBlockEditor(qi, bi, b) {
         </div>
         <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص أو القطعة هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
-             onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${styleHarakatHTML(cleanHTML(b.html || ''))}</div>
+             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         <div class="seg-ctrl">
           ${styles.map(([k, lbl]) => `<button type="button" class="${(b.style || 'plain') === k ? 'on' : ''}" onclick="setPassageStyle(${qi},${bi},'${k}')">${lbl}</button>`).join('')}
         </div>
@@ -2977,7 +2978,7 @@ function renderBlockEditor(qi, bi, b) {
         </div>
         <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
-             onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${styleHarakatHTML(cleanHTML(b.html || ''))}</div>
+             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         ${b.opts && b.opts.length ? `
           <div class="opts-grid">
             ${b.opts.map((o, oi) => `<input value="${esc(o)}" placeholder="الخيار ${(state.paperLang === 'en' ? ENG_ABC : ABJ)[oi]}"
@@ -3327,9 +3328,130 @@ function addPre(qi) {
   if (el) el.focus();
 }
 
+/* ===== Bidi isolation: Latin/math runs inside Arabic editors =====
+   Without isolation the caret will not settle inside empty parentheses
+   at an RTL/LTR boundary in Android WebView (video report 2026-12-25). */
+function isolateBidiHTML(html) {
+  try {
+    const doc = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
+    const re = /(\([^()]*[A-Za-z0-9\u0660-\u0669][^()]*\)|\(\s*\)|[A-Za-z][A-Za-z0-9]*(?:\s*[+\-\u00D7\u00F7=<>^_]\s*[A-Za-z0-9]+)*)/g;
+    const walk = node => {
+      [...node.childNodes].forEach(n => {
+        if (n.nodeType === 3) {
+          const val = n.nodeValue;
+          re.lastIndex = 0;
+          if (!re.test(val)) return;
+          re.lastIndex = 0;
+          const frag = document.createDocumentFragment();
+          let last = 0, m;
+          while ((m = re.exec(val)) !== null) {
+            if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+            const b = document.createElement('bdi');
+            b.className = 'mx-bidi'; b.setAttribute('dir', 'ltr');
+            b.textContent = /^\(\s*\)$/.test(m[0]) ? '(\u200B)' : m[0];
+            frag.appendChild(b);
+            last = m.index + m[0].length;
+          }
+          if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && n.tagName !== 'BDI' && !n.classList.contains('mx-eq') && !n.classList.contains('chem-eq') && n.tagName !== 'SUP' && n.tagName !== 'SUB') {
+          walk(n);
+        }
+      });
+    };
+    walk(doc.body);
+    return doc.body.innerHTML;
+  } catch (_) { return String(html || ''); }
+}
+function stripZWSP(html) { return String(html || '').replace(/\u200B/g, ''); }
+/* Wrap the parenthesised segment around the caret while typing, keeping
+   the caret inside it, so deleting its content leaves the caret inside
+   an isolated LTR run instead of stranded at the RTL boundary. */
+function isolateCaretParens(el) {
+  try {
+    const sel = getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    if (!r.collapsed) return;
+    const node = r.startContainer;
+    if (node.nodeType !== 3 || !el.contains(node)) return;
+    if (node.parentElement && node.parentElement.closest('.mx-bidi,.mx-eq,.chem-eq')) return;
+    const val = node.nodeValue, off = r.startOffset;
+    const re = /\([^()]*\)/g;
+    let m;
+    while ((m = re.exec(val)) !== null) {
+      const st = m.index, en = st + m[0].length;
+      const inside = off > st && off <= en;
+      const hit = (inside && /[A-Za-z0-9]/.test(m[0])) || (m[0] === '()' && off >= st && off <= en);
+      if (!hit) continue;
+      const b = document.createElement('bdi');
+      b.className = 'mx-bidi'; b.setAttribute('dir', 'ltr');
+      b.textContent = m[0] === '()' ? '(\u200B)' : m[0];
+      const parent = node.parentNode;
+      const afterNode = document.createTextNode(val.slice(en));
+      parent.insertBefore(document.createTextNode(val.slice(0, st)), node);
+      parent.insertBefore(b, node);
+      parent.insertBefore(afterNode, node);
+      node.remove();
+      const nr = document.createRange();
+      if (off === en && m[0] !== '()') nr.setStart(afterNode, 0);
+      else nr.setStart(b.firstChild, m[0] === '()' ? 2 : Math.min(Math.max(off - st, 1), b.firstChild.length - 1));
+      nr.collapse(true);
+      sel.removeAllRanges(); sel.addRange(nr);
+      return;
+    }
+  } catch (_) {}
+}
+/* Tapping between empty parentheses: if the tap lands in the middle of
+   an isolated () but the caret settled on its edge, move it inside. */
+function fixParenCaret(el) {
+  setTimeout(() => {
+    try {
+      const sel = getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const r = sel.getRangeAt(0);
+      if (!r.collapsed) return;
+      el.querySelectorAll('.mx-bidi').forEach(b => {
+        if (!/^\(\u200B?\)$/.test(b.textContent)) return;
+        const rect = b.getBoundingClientRect();
+        const node = r.startContainer;
+        const atEdge = (node === b.firstChild && (r.startOffset === 0 || r.startOffset >= b.firstChild.length)) ||
+          (node.nodeType === 3 && (node.nextSibling === b || node.previousSibling === b));
+        if (atEdge && rect.width > 0) {
+          const nr = document.createRange();
+          nr.setStart(b.firstChild, b.firstChild.length - 1);
+          nr.collapse(true);
+          sel.removeAllRanges(); sel.addRange(nr);
+        }
+      });
+    } catch (_) {}
+  }, 0);
+}
+let __liveSnapT = null;
+function liveSnapSoon() { clearTimeout(__liveSnapT); __liveSnapT = setTimeout(() => snap(), 900); }
+function syncTitleLive(qi, el) {
+  if (!state.questions[qi]) return;
+  isolateCaretParens(el);
+  state.questions[qi].title = stripZWSP(cleanHTML(el.innerHTML)).trim();
+  autoSave(); liveSnapSoon();
+}
+function syncPreLive(qi, el) {
+  if (!state.questions[qi]) return;
+  isolateCaretParens(el);
+  state.questions[qi].pre = stripZWSP(cleanHTML(el.innerHTML)).trim();
+  autoSave(); liveSnapSoon();
+}
+function updateBlockHTMLLive(qi, bi, el) {
+  if (!state.questions[qi]?.blocks[bi]) return;
+  isolateCaretParens(el);
+  state.questions[qi].blocks[bi].html = stripZWSP(cleanHTML(el.innerHTML)).trim();
+  autoSave(); liveSnapSoon();
+}
+
 function syncPre(qi, el) {
   if (!state.questions[qi]) return;
-  state.questions[qi].pre = cleanHTML(el.innerHTML).trim();
+  state.questions[qi].pre = stripZWSP(cleanHTML(el.innerHTML)).trim();
+  el.innerHTML = isolateBidiHTML(styleHarakatHTML(cleanHTML(state.questions[qi].pre)));
   snap();
   autoSave();
 }
@@ -3345,7 +3467,8 @@ function removePre(qi) {
 
 function syncTitle(qi, el) {
   if (!state.questions[qi]) return;
-  state.questions[qi].title = cleanHTML(el.innerHTML).trim();
+  state.questions[qi].title = stripZWSP(cleanHTML(el.innerHTML)).trim();
+  el.innerHTML = isolateBidiHTML(styleHarakatHTML(cleanHTML(state.questions[qi].title)));
   snap();
   autoSave();
 }
@@ -3982,7 +4105,7 @@ function removeBlock(qi, bi) {
 
 function updateBlockHTML(qi, bi, html) {
   if (state.questions[qi]?.blocks[bi]) {
-    state.questions[qi].blocks[bi].html = cleanHTML(html).trim();
+    state.questions[qi].blocks[bi].html = stripZWSP(cleanHTML(html)).trim();
     autoSave();
   }
 }
@@ -6482,7 +6605,7 @@ window.__handleBack=function(){
 
 
 /* Forced update check */
-const APP_VERSION_CODE = 51;
+const APP_VERSION_CODE = 53;
 const UPDATE_URL = 'https://raw.githubusercontent.com/leoemad86/examy-updates/main/update.json';
 const IOS_APP_URL = 'https://leoemad86.github.io/examy-updates/';
 function showUpdateBlock(msg, apkUrl, dismissible){
