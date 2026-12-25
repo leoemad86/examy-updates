@@ -1,8 +1,18 @@
 {
   "apkUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
   "downloadUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
-  "latestVersion": "2.3",
-  "latestVersionCode": 35,
-  "message": "حدّث التطبيق حتى تكمل العمل",
-  "minVersionCode": 35
+  "latestVersion": "2.4",
+  "latestVersionCode": 51,
+  "message": "تحديث جديد 2.4 متاح الآن:\n- قسم الكتابة على الورقة\n- قوالب المواد العشر وبنك 60 سؤالاً\n- توزيع تلقائي ومسافة أسطر\n- الفرع مع منطوقه وتحريك صورة السؤال\n- ترتيب أزرار الواجهة\n- عبارة الصدقة الجارية",
+  "minVersionCode": 51,
+  "versionName": "2.4",
+  "versionCode": 51,
+  "notes": [
+    "قسم الكتابة على الورقة",
+    "قوالب المواد العشر وبنك 60 سؤالاً",
+    "توزيع تلقائي ومسافة أسطر",
+    "الفرع مع منطوقه وتحريك صورة السؤال",
+    "ترتيب أزرار الواجهة",
+    "عبارة الصدقة الجارية"
+  ]
 }
