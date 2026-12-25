@@ -1,0 +1,49 @@
+name: Publish Examy Studio 2.4.1
+on:
+  push:
+    paths: [".github/workflows/publish-2.4.1.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          test -f examy-studio-iphone-test-53.html
+          test -f examy-studio-test-53.apk
+          cp examy-studio-test-53.apk /tmp/examy-studio.apk
+          mv -f examy-studio-iphone-test-53.html index.html
+          rm -f examy-studio-test-53.apk
+          python3 - <<'PY'
+          import json, re
+          note = "إصلاح مؤشر القوسين والحفظ أثناء الكتابة"
+          with open("update.json", encoding="utf-8") as f:
+              d = json.load(f)
+          url = "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk"
+          d.update({"apkUrl": url, "downloadUrl": url, "latestVersion": "2.4.1", "latestVersionCode": 53, "versionName": "2.4.1", "versionCode": 53, "minVersionCode": 53, "message": "تحديث جديد 2.4.1 متاح الآن:\n- " + note, "notes": [note]})
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(d, f, ensure_ascii=False, indent=2, sort_keys=True)
+              f.write("\n")
+          s = open("sw.js", encoding="utf-8").read()
+          s2 = re.sub(r"const CACHE='[^']*';", "const CACHE='examy-studio-v2.4.1-53';", s, count=1)
+          assert "examy-studio-v2.4.1-53" in s2
+          open("sw.js", "w", encoding="utf-8").write(s2)
+          PY
+          rm -f .github/workflows/publish-2.4.1.yml
+          git config user.name "leoemad86"
+          git config user.email "leoemad86@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish Examy Studio 2.4.1 (53)"
+          git push origin HEAD:main
+          if gh release view v2.4.1 >/dev/null 2>&1; then
+            gh release upload v2.4.1 /tmp/examy-studio.apk --clobber
+          else
+            gh release create v2.4.1 /tmp/examy-studio.apk --target main --title "Examy Studio 2.4.1" --notes "Examy Studio 2.4.1 (versionCode 53) - إصلاح مؤشر القوسين والحفظ أثناء الكتابة" --latest
+          fi
