@@ -2840,7 +2840,7 @@ function renderWorkspace() {
         <div class="q-pre-ed" contenteditable="true" data-qi="${qi}"
              data-ph="${state.paperLang === 'en' ? 'Optional line before the question...' : 'سطر اختياري قبل السؤال...'}"
              onfocus="setActiveFocus(${qi},-1,this)"
-             oninput="syncPreLive(${qi},this)" onclick="fixParenCaret(this)" onblur="syncPre(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.pre || '')))}</div>
+             oninput="syncPreLive(${qi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="syncPre(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.pre || '')))}</div>
         <button type="button" class="q-mini-btn q-pre-del" onclick="removePre(${qi})" title="حذف السطر">✕</button>
       </div>` : `<button type="button" class="q-pre-add" onclick="addPre(${qi})">${state.paperLang === 'en' ? '+ Line before question' : '+ سطر اختياري قبل السؤال'}</button>`}</div>
       <div class="q-card-top">
@@ -2862,7 +2862,7 @@ function renderWorkspace() {
       <div class="q-title-ed" contenteditable="true" data-qi="${qi}" data-field="title"
            data-ph="${state.paperLang === 'en' ? 'Write question text here...' : 'اكتب نص السؤال... (يمكن تركه فارغاً إذا كان للسؤال فروع)'}"
            onfocus="setActiveFocus(${qi},-1,this)"
-           oninput="syncTitleLive(${qi},this)" onclick="fixParenCaret(this)" onblur="syncTitle(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.title || '')))}</div>
+           oninput="syncTitleLive(${qi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="syncTitle(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.title || '')))}</div>
 
       ${isHarakatSubj() ? `<div class="harakat-bar" aria-label="حركات الحروف العربية">
         <span class="harakat-lbl">الحركات:</span>
@@ -2922,7 +2922,7 @@ function renderBlockEditor(qi, bi, b) {
         </div>
         <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص أو القطعة هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
-             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
+             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         <div class="seg-ctrl">
           ${styles.map(([k, lbl]) => `<button type="button" class="${(b.style || 'plain') === k ? 'on' : ''}" onclick="setPassageStyle(${qi},${bi},'${k}')">${lbl}</button>`).join('')}
         </div>
@@ -2978,7 +2978,7 @@ function renderBlockEditor(qi, bi, b) {
         </div>
         <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
-             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
+             oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         ${b.opts && b.opts.length ? `
           <div class="opts-grid">
             ${b.opts.map((o, oi) => `<input value="${esc(o)}" placeholder="الخيار ${(state.paperLang === 'en' ? ENG_ABC : ABJ)[oi]}"
@@ -3402,6 +3402,77 @@ function isolateCaretParens(el) {
     }
   } catch (_) {}
 }
+/* Deleting parentheses themselves (report 2026-12-25: () would not erase).
+   Empty parens carry a ZWSP caret anchor inside the bdi, so a plain
+   backspace ate the invisible anchor / stalled at the bdi boundary and
+   the parens looked undeletable. Intercept delete beforeinput: when the
+   character being deleted is a paren of an isolated run, delete it
+   explicitly (with any ZWSP), unwrap a lone remaining paren to plain
+   text so the next press erases it normally, and never recreate them. */
+function cleanupEmptyBidi(el) {
+  try {
+    el.querySelectorAll('.mx-bidi').forEach(b => {
+      if (!b.textContent.replace(/\u200B/g, '')) b.remove();
+    });
+  } catch (_) {}
+}
+function handleEditorBeforeInput(el, ev) {
+  try {
+    const type = ev && ev.inputType;
+    if (type !== 'deleteContentBackward' && type !== 'deleteContentForward') return true;
+    const sel = getSelection();
+    if (!sel || !sel.rangeCount) return true;
+    const r = sel.getRangeAt(0);
+    if (!el.contains(r.startContainer)) return true;
+    if (!r.collapsed) return true; /* selection delete: default, cleanup on input */
+    const backward = type === 'deleteContentBackward';
+    let node = r.startContainer, off = r.startOffset;
+    let bdi = node.nodeType === 3 && node.parentElement ? node.parentElement.closest('.mx-bidi') : null;
+    if (!bdi || !el.contains(bdi)) {
+      /* caret just outside the bdi: adjacent sibling */
+      let sib = null;
+      if (node.nodeType === 3) sib = backward ? (off === 0 ? node.previousSibling : null) : (off >= node.length ? node.nextSibling : null);
+      else if (node === el) sib = backward ? el.childNodes[off - 1] : el.childNodes[off];
+      if (sib && sib.nodeType === 1 && sib.classList && sib.classList.contains('mx-bidi')) {
+        bdi = sib;
+        node = bdi.firstChild;
+        if (!node) { bdi.remove(); ev.preventDefault(); el.dispatchEvent(new Event('input', { bubbles: true })); return false; }
+        off = backward ? node.length : 0;
+      } else return true;
+    }
+    const textNode = bdi.firstChild;
+    if (!textNode || textNode.nodeType !== 3) return true;
+    const val = textNode.nodeValue;
+    let idx = backward ? off - 1 : off;
+    while (idx >= 0 && idx < val.length && val[idx] === '\u200B') idx += backward ? -1 : 1;
+    if (idx < 0 || idx >= val.length) return true;
+    const ch = val[idx];
+    if (ch !== '(' && ch !== ')') return true;
+    ev.preventDefault();
+    const rest = (val.slice(0, idx) + val.slice(idx + 1)).replace(/\u200B/g, '');
+    let caretNode, caretOff;
+    if (!rest) {
+      const prev = bdi.previousSibling, next = bdi.nextSibling;
+      bdi.remove();
+      if (prev && prev.nodeType === 3) { caretNode = prev; caretOff = prev.length; }
+      else if (next && next.nodeType === 3) { caretNode = next; caretOff = 0; }
+      else { caretNode = el; caretOff = 0; }
+    } else if (/^[()]$/.test(rest)) {
+      const plain = document.createTextNode(rest);
+      bdi.replaceWith(plain);
+      caretNode = plain; caretOff = backward ? 1 : 0;
+    } else {
+      textNode.nodeValue = rest;
+      caretNode = textNode;
+      caretOff = Math.min(idx, rest.length);
+    }
+    const nr = document.createRange();
+    nr.setStart(caretNode, caretOff); nr.collapse(true);
+    sel.removeAllRanges(); sel.addRange(nr);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return false;
+  } catch (_) { return true; }
+}
 /* Tapping between empty parentheses: if the tap lands in the middle of
    an isolated () but the caret settled on its edge, move it inside. */
 function fixParenCaret(el) {
@@ -3431,19 +3502,19 @@ let __liveSnapT = null;
 function liveSnapSoon() { clearTimeout(__liveSnapT); __liveSnapT = setTimeout(() => snap(), 900); }
 function syncTitleLive(qi, el) {
   if (!state.questions[qi]) return;
-  isolateCaretParens(el);
+  cleanupEmptyBidi(el); isolateCaretParens(el);
   state.questions[qi].title = stripZWSP(cleanHTML(el.innerHTML)).trim();
   autoSave(); liveSnapSoon();
 }
 function syncPreLive(qi, el) {
   if (!state.questions[qi]) return;
-  isolateCaretParens(el);
+  cleanupEmptyBidi(el); isolateCaretParens(el);
   state.questions[qi].pre = stripZWSP(cleanHTML(el.innerHTML)).trim();
   autoSave(); liveSnapSoon();
 }
 function updateBlockHTMLLive(qi, bi, el) {
   if (!state.questions[qi]?.blocks[bi]) return;
-  isolateCaretParens(el);
+  cleanupEmptyBidi(el); isolateCaretParens(el);
   state.questions[qi].blocks[bi].html = stripZWSP(cleanHTML(el.innerHTML)).trim();
   autoSave(); liveSnapSoon();
 }
@@ -6605,7 +6676,7 @@ window.__handleBack=function(){
 
 
 /* Forced update check */
-const APP_VERSION_CODE = 53;
+const APP_VERSION_CODE = 54;
 const UPDATE_URL = 'https://raw.githubusercontent.com/leoemad86/examy-updates/main/update.json';
 const IOS_APP_URL = 'https://leoemad86.github.io/examy-updates/';
 function showUpdateBlock(msg, apkUrl, dismissible){
