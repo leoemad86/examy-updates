@@ -1,0 +1,65 @@
+name: Publish Examy Studio 2.4.4
+on:
+  push:
+    paths: [".github/workflows/publish-2.4.4.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          python3 - <<'PY'
+          import base64, glob, gzip, hashlib, re
+          def join(pat):
+              files = sorted(glob.glob(pat), key=lambda p: int(re.search(r'-(\d+)\.txt$', p).group(1)))
+              assert files, pat
+              return base64.b64decode(''.join(open(f).read() for f in files))
+          html = gzip.decompress(join('publish61/html-*.txt'))
+          apk = join('publish61/apk-*.txt')
+          assert hashlib.sha256(html).hexdigest() == 'f5bc199e8ea8d37ac3e9a58e0248f0669e05da29d397d83273b300b475abc961'
+          assert hashlib.sha256(apk).hexdigest() == '5da4cde34130b2c05eb328e1ff55808adb46ee7556b990cd7a6e16b19f7da626'
+          assert b'APP_VERSION_CODE = 61' in html
+          open('index.html','wb').write(html)
+          open('/tmp/examy-studio.apk','wb').write(apk)
+          PY
+          if gh release view v2.4.4 >/dev/null 2>&1; then
+            gh release upload v2.4.4 /tmp/examy-studio.apk --clobber
+            gh release edit v2.4.4 --latest --title "Examy Studio 2.4.4" --notes "Examy Studio 2.4.4 (versionCode 61)
+
+          - إصلاحات مادة الإنجليزي: ظهور الكتابة أثناء التحرير، نزول سطر بعد الدرجة بين قوسين، الكتابة من اليسار، وعنوان السؤال بجانب Q1/Q2 عريضاً
+          - إضافة «إدارة» متوسطة فوق اسم المدرسة"
+          else
+            gh release create v2.4.4 /tmp/examy-studio.apk --target main --title "Examy Studio 2.4.4" --notes "Examy Studio 2.4.4 (versionCode 61)
+
+          - إصلاحات مادة الإنجليزي: ظهور الكتابة أثناء التحرير، نزول سطر بعد الدرجة بين قوسين، الكتابة من اليسار، وعنوان السؤال بجانب Q1/Q2 عريضاً
+          - إضافة «إدارة» متوسطة فوق اسم المدرسة" --latest
+          fi
+          python3 - <<'PY'
+          import json, re
+          notes = ["إصلاحات مادة الإنجليزي: ظهور الكتابة أثناء التحرير ونزول سطر بعد الدرجة بين قوسين والكتابة من اليسار وعنوان السؤال بجانب Q1/Q2 عريضاً", "إضافة «إدارة» متوسطة فوق اسم المدرسة"]
+          with open("update.json", encoding="utf-8") as f:
+              d = json.load(f)
+          url = "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk"
+          d.update({"apkUrl": url, "downloadUrl": url, "latestVersion": "2.4.4", "latestVersionCode": 61, "versionName": "2.4.4", "versionCode": 61, "minVersionCode": 61, "message": "تحديث جديد 2.4.4 متاح الآن:\n- " + "\n- ".join(notes), "notes": notes})
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(d, f, ensure_ascii=False, indent=2, sort_keys=True)
+              f.write("\n")
+          s = open("sw.js", encoding="utf-8").read()
+          s2 = re.sub(r"const CACHE='[^']*';", "const CACHE='examy-studio-v2.4.4-61';", s, count=1)
+          assert "examy-studio-v2.4.4-61" in s2
+          open("sw.js", "w", encoding="utf-8").write(s2)
+          PY
+          rm -rf publish61 .github/workflows/publish-2.4.4.yml
+          git config user.name "leoemad86"
+          git config user.email "leoemad86@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Publish Examy Studio 2.4.4 (61)"
+          git push origin HEAD:main
