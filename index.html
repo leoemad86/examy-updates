@@ -648,8 +648,15 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .q-pre-del{flex-shrink:0;color:#c0392b}
 .q-title-ed{
   min-height:54px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;
-  font-size:14.5px;font-weight:700;line-height:1.75;outline:none;background:var(--surface);
+  font-size:14.5px;font-weight:800;line-height:1.75;outline:none;background:var(--surface);flex:1;min-width:0;
+  text-align:start;scroll-margin-top:16px;scroll-margin-bottom:180px;
 }
+.q-pre-ed,.sub-ed{text-align:start;scroll-margin-top:16px;scroll-margin-bottom:180px}
+.q-title-ed[dir=ltr],.q-pre-ed[dir=ltr],.sub-ed[dir=ltr]{text-align:left;direction:ltr}
+.q-card-top{align-items:flex-start}
+.q-badge{flex:0 0 auto;margin-top:6px}
+.q-card-acts{flex:0 0 auto}
+.q-card.pv-on .q-title-ed{display:none}
 .q-title-ed:focus{border-color:var(--primary)}
 .mx-bidi{unicode-bidi:isolate;direction:ltr}
 .q-title-ed:empty:before{content:attr(data-ph);color:var(--muted);font-weight:600}
@@ -891,6 +898,8 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   font-size:calc(13px * var(--fs));font-weight:600;line-height:1.75;
 }
 .hdr-s{text-align:start}.hdr-c{text-align:center}.hdr-e{text-align:end}
+.hdr-school-wrap{display:inline-block;max-width:100%;text-align:center;vertical-align:top}
+.hdr-administration,.hdr-school-name{display:block;text-align:center}
 .logo-box{
   width:calc(58px * var(--fs));height:calc(58px * var(--fs));
   border:1.5px dashed #94a3b8;border-radius:50%;
@@ -925,7 +934,7 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 }
 .pq-top{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(8px * var(--fs));margin-bottom:calc(5px * var(--fs))}
 .pq-head{display:flex;align-items:flex-start;gap:calc(8px * var(--fs));flex:1;min-width:0}
-.pq-title{font-weight:600;font-size:calc(14px * var(--fs));line-height:1.85;min-width:0;flex:1}
+.pq-title{font-weight:800;font-size:calc(14px * var(--fs));line-height:1.85;min-width:0;flex:1}
 .pq-pill{flex:0 0 auto;white-space:nowrap;background:#ede9f5;color:#241d38;border:calc(1.6px * var(--fs)) solid var(--accent,#5A4E78);padding:calc(2px * var(--fs)) calc(11px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:800;font-size:calc(12.8px * var(--fs));-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pq-mark{background:#eef2f7;color:#0f172a;border:calc(1.4px * var(--fs)) solid #1e293b;padding:calc(2px * var(--fs)) calc(10px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:700;font-size:calc(11.8px * var(--fs));white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pq-body{font-size:calc(14px * var(--fs));line-height:${(1.85 * ls).toFixed(2)}}
@@ -1558,6 +1567,8 @@ function getLineSpacing() { return clampLineSpacing(state.lineSpacing == null ? 
 
 let state = {
   subjectId: 'ar',
+  administration: 'إدارة',
+  showAdministration: true,
   school: '',
   showSchool: true,
   examTitle: 'امتحان الشهر الأول',
@@ -1585,7 +1596,7 @@ let state = {
   showLogo: true,
   showBasmala: false,
   examType: '',
-  hdrPos: { ministry:'r', school:'r', grade:'l', subject:'l', examTitle:'c', term:'c', year:'c', duration:'l', totalMax:'l' },
+  hdrPos: { ministry:'r', administration:'r', school:'r', grade:'l', subject:'l', examTitle:'c', term:'c', year:'c', duration:'l', totalMax:'l' },
   optionalCount: 0,
   topNote: '',
   paperLang: 'ar',
@@ -2258,7 +2269,7 @@ function buildSampleTemplate(id) {
   const d = SAMPLE_EXAMS[id] || SAMPLE_EXAMS.gen;
   const en = id === 'en';
   return {
-    subjectId:id, school: 'مدرسة القبس الابتدائية للبنات', showSchool:true,
+    subjectId:id, administration: en ? 'Administration' : 'إدارة', showAdministration:true, school: 'مدرسة القبس الابتدائية للبنات', showSchool:true,
     examTitle: en ? 'Sample Exam — English' : 'امتحان تجريبي — ' + d.subject, showExamTitle:true,
     grade:d.grade, showGrade:true, subject:d.subject, showSubject:true,
     term: en ? 'First Course' : 'الكورس الأول', showTerm:true, year:'2026-2027', showYear:true,
@@ -2555,7 +2566,7 @@ function choiceNew() {
 }
 
 /* Step 3: Paper Info Form */
-const HDR_POS_DEFAULT = { ministry:'r', school:'r', grade:'l', subject:'l', examTitle:'c', term:'c', year:'c', duration:'l', totalMax:'l' };
+const HDR_POS_DEFAULT = { ministry:'r', administration:'r', school:'r', grade:'l', subject:'l', examTitle:'c', term:'c', year:'c', duration:'l', totalMax:'l' };
 /* Saved exams still carrying the pre-2.3 default positions move to the
    s1-style header order; any position the user actually changed stays. */
 function migrateHdrPos() {
@@ -2837,32 +2848,22 @@ function renderWorkspace() {
   $('wsQuestionsList').innerHTML = state.questions.map((q, qi) => `
     <article class="q-card ${qPvOpen.has(qKey(q, qi)) ? 'pv-on' : ''}" data-qi="${qi}">
       <div class="q-ed-pre">${q.pre != null ? `<div class="q-pre-row">
-        <div class="q-pre-ed" contenteditable="true" data-qi="${qi}"
+        <div class="q-pre-ed" dir="${['en','fr','tr'].includes(state.paperLang) ? 'ltr' : 'auto'}" contenteditable="true" data-qi="${qi}"
              data-ph="${state.paperLang === 'en' ? 'Optional line before the question...' : 'سطر اختياري قبل السؤال...'}"
              onfocus="setActiveFocus(${qi},-1,this)"
              oninput="syncPreLive(${qi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="syncPre(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.pre || '')))}</div>
         <button type="button" class="q-mini-btn q-pre-del" onclick="removePre(${qi})" title="حذف السطر">✕</button>
       </div>` : `<button type="button" class="q-pre-add" onclick="addPre(${qi})">${state.paperLang === 'en' ? '+ Line before question' : '+ سطر اختياري قبل السؤال'}</button>`}</div>
-      <div class="q-card-top">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="q-badge">${qPrefix(qi)}</span>
-          <button type="button" class="q-mark-btn" data-qmark="${qi}" onclick="editQMark(${qi})">${questionMark(q) > 0 ? formatNum(questionMark(q)) + (state.paperLang === 'en' ? ' Marks' : ' درجة') : '+ درجة'}</button>
-        </div>
-        <div class="q-card-acts">
-          <button type="button" class="q-mini-btn q-eye-btn ${qPvOpen.has(qKey(q, qi)) ? 'on' : ''}" onclick="toggleQPreview(${qi})" title="${qPvOpen.has(qKey(q, qi)) ? 'العودة للتحرير' : 'معاينة السؤال'}" aria-label="معاينة السؤال">${qPvOpen.has(qKey(q, qi)) ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.7 9.7 0 0 1 12 4c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M2 2l20 20"/></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>
-          <button type="button" class="q-mini-btn" onclick="moveQ(${qi},-1)" title="أعلى">↑</button>
-          <button type="button" class="q-mini-btn" onclick="moveQ(${qi},1)" title="أسفل">↓</button>
-          <button type="button" class="q-mini-btn" onclick="dupQuestion(${qi})" title="تكرار السؤال" aria-label="تكرار السؤال"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-          <button type="button" class="q-mini-btn" onclick="openQActions(${qi})" title="خيارات السؤال">⋮</button>
-        </div>
+      <div class="q-card-top" dir="${['en','fr','tr'].includes(state.paperLang) ? 'ltr' : 'rtl'}">
+        <span class="q-badge">${qPrefix(qi)}</span>
+      <div class="q-title-ed" dir="${['en','fr','tr'].includes(state.paperLang) ? 'ltr' : 'auto'}" contenteditable="true" data-qi="${qi}" data-field="title"
+           data-ph="${state.paperLang === 'en' ? 'Write question text here...' : 'اكتب نص السؤال... (يمكن تركه فارغاً إذا كان للسؤال فروع)'}"
+           onfocus="setActiveFocus(${qi},-1,this)"
+           oninput="syncTitleLive(${qi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="syncTitle(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.title || '')))}</div>
       </div>
 
       ${qPvOpen.has(qKey(q, qi)) ? buildInlinePreviewHTML(q, qi) : ''}
       <div class="q-ed-body">
-      <div class="q-title-ed" contenteditable="true" data-qi="${qi}" data-field="title"
-           data-ph="${state.paperLang === 'en' ? 'Write question text here...' : 'اكتب نص السؤال... (يمكن تركه فارغاً إذا كان للسؤال فروع)'}"
-           onfocus="setActiveFocus(${qi},-1,this)"
-           oninput="syncTitleLive(${qi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="syncTitle(${qi},this)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(q.title || '')))}</div>
 
       ${isHarakatSubj() ? `<div class="harakat-bar" aria-label="حركات الحروف العربية">
         <span class="harakat-lbl">الحركات:</span>
@@ -2875,7 +2876,15 @@ function renderWorkspace() {
       </div>` : ''}
 
       <div class="q-voice-row">
+        <button type="button" class="q-mark-btn" data-qmark="${qi}" onclick="editQMark(${qi})">${questionMark(q) > 0 ? formatNum(questionMark(q)) + (state.paperLang === 'en' ? ' Marks' : ' درجة') : '+ درجة'}</button>
         <button type="button" class="voice-btn" onmousedown="event.preventDefault()" onclick="dictateTo(${qi},-1,this)">🎤 اكتب بالصوت</button>
+        <div class="q-card-acts">
+          <button type="button" class="q-mini-btn q-eye-btn ${qPvOpen.has(qKey(q, qi)) ? 'on' : ''}" onclick="toggleQPreview(${qi})" title="${qPvOpen.has(qKey(q, qi)) ? 'العودة للتحرير' : 'معاينة السؤال'}" aria-label="معاينة السؤال">${qPvOpen.has(qKey(q, qi)) ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.7 9.7 0 0 1 12 4c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M2 2l20 20"/></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>
+          <button type="button" class="q-mini-btn" onclick="moveQ(${qi},-1)" title="أعلى">↑</button>
+          <button type="button" class="q-mini-btn" onclick="moveQ(${qi},1)" title="أسفل">↓</button>
+          <button type="button" class="q-mini-btn" onclick="dupQuestion(${qi})" title="تكرار السؤال" aria-label="تكرار السؤال"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          <button type="button" class="q-mini-btn" onclick="openQActions(${qi})" title="خيارات السؤال">⋮</button>
+        </div>
         ${isHarakatSubj() ? `<button type="button" class="u-tool-btn" onmousedown="event.preventDefault()" onclick="underlineSelectedWord(${qi})" title="حدد الكلمة في السؤال أو الفرع ثم اضغط لتسطيرها"><span class="u-ic">U</span> تسطير الكلمة</button>` : ''}
       </div>
 
@@ -2920,7 +2929,7 @@ function renderBlockEditor(qi, bi, b) {
             <button type="button" class="q-mini-btn" onclick="removeBlock(${qi},${bi})">✕</button>
           </div>
         </div>
-        <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص أو القطعة هنا..."
+        <div class="sub-ed" dir="${['en','fr','tr'].includes(state.paperLang) ? 'ltr' : 'auto'}" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص أو القطعة هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
              oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         <div class="seg-ctrl">
@@ -2976,7 +2985,7 @@ function renderBlockEditor(qi, bi, b) {
             <button type="button" class="q-mini-btn" onclick="removeBlock(${qi},${bi})">✕</button>
           </div>
         </div>
-        <div class="sub-ed" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص هنا..."
+        <div class="sub-ed" dir="${['en','fr','tr'].includes(state.paperLang) ? 'ltr' : 'auto'}" contenteditable="true" data-qi="${qi}" data-bi="${bi}" data-ph="اكتب النص هنا..."
              onfocus="setActiveFocus(${qi},${bi},this)"
              oninput="updateBlockHTMLLive(${qi},${bi},this)" onclick="fixParenCaret(this)" onbeforeinput="return handleEditorBeforeInput(this,event)" onblur="updateBlockHTML(${qi},${bi},this.innerHTML)">${isolateBidiHTML(styleHarakatHTML(cleanHTML(b.html || '')))}</div>
         ${b.opts && b.opts.length ? `
@@ -3419,6 +3428,32 @@ function cleanupEmptyBidi(el) {
 function handleEditorBeforeInput(el, ev) {
   try {
     const type = ev && ev.inputType;
+    if (type === 'insertParagraph' || type === 'insertLineBreak') {
+      const sel0 = getSelection();
+      if (!sel0 || !sel0.rangeCount) return true;
+      const r0 = sel0.getRangeAt(0);
+      if (!el.contains(r0.startContainer)) return true;
+      ev.preventDefault();
+      if (!r0.collapsed) r0.deleteContents();
+      const br = document.createElement('br');
+      const anchor = document.createTextNode('\u200B');
+      const bdi0 = r0.startContainer.nodeType === 3 && r0.startContainer.parentElement
+        ? r0.startContainer.parentElement.closest('.mx-bidi') : null;
+      if (bdi0 && el.contains(bdi0) && r0.startContainer === bdi0.firstChild &&
+          r0.startOffset >= bdi0.firstChild.length - 1 && /\)\u200B?$/.test(bdi0.textContent)) {
+        /* Caret trapped at the closing paren of an isolated run: the
+           newline goes after the whole run, never inside it. */
+        bdi0.after(br, anchor);
+      } else {
+        r0.insertNode(anchor);
+        anchor.before(br);
+      }
+      const nr0 = document.createRange();
+      nr0.setStart(anchor, 1); nr0.collapse(true);
+      sel0.removeAllRanges(); sel0.addRange(nr0);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return false;
+    }
     if (type !== 'deleteContentBackward' && type !== 'deleteContentForward') return true;
     const sel = getSelection();
     if (!sel || !sel.rangeCount) return true;
@@ -5030,7 +5065,7 @@ function buildHeaderHTML(meta) {
   };
   const hdrFields = [
     ['ministry', state.showMinistry !== false && state.ministry ? esc(state.ministry) : ''],
-    ['school', state.showSchool !== false && state.school ? esc(state.school) : ''],
+    ['school', state.showSchool !== false && state.school ? `<span class="hdr-school-wrap"><span class="hdr-administration">${esc(state.administration ? state.administration : (L === 'en' ? 'Administration' : 'إدارة'))}</span><span class="hdr-school-name">${esc(state.school)}</span></span>` : ''],
     ['grade', state.showGrade !== false && state.grade ? `${lbl.grade} ${formatInlineText(esc(state.grade))}` : ''],
     ['subject', state.showSubject !== false && state.subject ? `${lbl.subj} ${formatInlineText(esc(state.subject))}` : ''],
     ['examTitle', state.showExamTitle !== false && state.examTitle && hdrPosOf('examTitle') !== 'c' ? formatInlineText(esc(state.examTitle)) : ''],
@@ -5945,7 +5980,7 @@ async function exportWordDoc() {
       ${wordAuto}
       .exam-header{width:100%;border-bottom:2pt solid ${primary};padding-bottom:6pt;margin-bottom:8pt;font-weight:bold}
       .exam-title{font-size:15pt;color:${primary};font-weight:bold}
-      .exam-header .hdr-s{float:right;width:26%}.exam-header .hdr-e{float:left;width:26%;text-align:left}.exam-header .hdr-c{text-align:center}
+      .exam-header .hdr-s{float:right;width:26%}.exam-header .hdr-e{float:left;width:26%;text-align:left}.exam-header .hdr-c{text-align:center}.exam-header .hdr-school-wrap{display:inline-block;max-width:100%;text-align:center;vertical-align:top}.exam-header .hdr-administration,.exam-header .hdr-school-name{display:block;text-align:center}
       .basmala{font-family:'Amiri','Traditional Arabic',serif;font-size:15pt;color:${primary};font-weight:bold;text-align:center}
       .exam-type{font-size:13pt;color:${primary};font-weight:bold}
       .note-bar{background:#fff;color:#0f172a;border:1.2pt solid ${primary};text-align:center;padding:5pt;font-weight:bold;margin-bottom:8pt}
@@ -6224,22 +6259,44 @@ function syncEditor(ed) {
   autoSave();
 }
 
+let __edVisibleT = null;
+function ensureEditorVisible(ed) {
+  if (!ed) return;
+  clearTimeout(__edVisibleT);
+  __edVisibleT = setTimeout(() => {
+    try {
+      if (document.activeElement !== ed && !ed.contains(document.activeElement)) return;
+      const vv = window.visualViewport;
+      const viewTop = vv ? vv.offsetTop : 0;
+      const viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const barH = fmtBar.classList.contains('show') ? fmtBar.offsetHeight : 0;
+      const r = ed.getBoundingClientRect();
+      const limit = viewBottom - barH - 10;
+      if (r.bottom > limit) window.scrollBy(0, r.bottom - limit);
+      else if (r.top < viewTop + 8) window.scrollBy(0, r.top - viewTop - 12);
+    } catch (_) {}
+  }, 60);
+}
 function syncFmtBar() {
   const ed = activeEditable();
-  if (!ed) { fmtBar.classList.remove('show'); fmtBar.style.bottom = ''; return; }
+  if (!ed) { fmtBar.classList.remove('show'); fmtBar.style.bottom = ''; fmtBar.style.top = ''; return; }
   fmtBar.classList.add('show');
   const vv = window.visualViewport;
   const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-  /* With the keyboard open the bar rides above it; without a keyboard
-     offset it must sit above the workspace dock, never covering the
-     A4 preview button. */
   let dockH = 0;
   if (!kb) {
     const dock = document.querySelector('.ws-dock');
     const ws = document.getElementById('screenWorkspace');
     if (dock && ws && ws.classList.contains('active')) dockH = dock.offsetHeight;
   }
-  fmtBar.style.bottom = (kb + dockH) + 'px';
+  /* Anchor by top inside the visual viewport: bottom offsets computed
+     from innerHeight float to the top of the screen in Android WebView
+     when the keyboard pans the page (video report 2026-12-26), leaving
+     a blank screen while typing English. */
+  const viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  fmtBar.style.bottom = 'auto';
+  fmtBar.style.top = Math.max(0, viewBottom - dockH - fmtBar.offsetHeight) + 'px';
+  ensureEditorVisible(ed);
 }
 
 fmtBar.addEventListener('pointerdown', e => {
@@ -6258,6 +6315,7 @@ fmtBar.addEventListener('pointerdown', e => {
 });
 
 document.addEventListener('focusin', syncFmtBar);
+document.addEventListener('input', e => { const ed = activeEditable(); if (ed) ensureEditorVisible(ed); });
 document.addEventListener('focusout', () => setTimeout(syncFmtBar, 60));
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncFmtBar);
@@ -6681,7 +6739,7 @@ window.__handleBack=function(){
 
 
 /* Forced update check */
-const APP_VERSION_CODE = 57;
+const APP_VERSION_CODE = 61;
 const UPDATE_URL = 'https://raw.githubusercontent.com/leoemad86/examy-updates/main/update.json';
 const IOS_APP_URL = 'https://leoemad86.github.io/examy-updates/';
 function showUpdateBlock(msg, apkUrl, dismissible){
@@ -6834,6 +6892,8 @@ const WHATS_NEW = {
   versionCode: APP_VERSION_CODE,
   title: '✨ ما الجديد في هذا التحديث؟',
   items: [
+    '🏫 «إدارة» متوسّطة تماماً فوق اسم المدرسة في رأس الورقة، وخانة اسم المدرسة وحدها في معلومات الورقة',
+    '⌨️ إصلاح كتابة الأسئلة الإنجليزية: الكتابة من اليسار في المحرر والمعاينة والطباعة وتبقى ظاهرة فوق لوحة المفاتيح، وعنوان السؤال بجانب Q1/Q2 بخط عريض، وزر النزول لسطر جديد يعمل بعد الدرجة بين قوسين دون حذفها',
     '📱 إزالة الشريط الأسود أعلى الشاشة: صار التطبيق ملء الشاشة دون شريط اسم البرنامج، ودون تداخل مع أعلى الشاشة',
     '🔢 إصلاح رقم السؤال في PDF: صار رقم كل سؤال رئيسي (س١، س٢…) بنص داكن وإطار واضح يظهر في المعاينة ومشاركة PDF والطباعة وكل القوالب',
     '📄 زرّا تصدير PDF صارا أعلى محرر الورقة أزراراً صغيرة: الصفحة الحالية أو كل الصفحات بملف A4 واحد مع الخلفية والنصوص والرسوم، عمودي أو أفقي، دون إنترنت',

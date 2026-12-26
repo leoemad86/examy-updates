@@ -1,14 +1,14 @@
 {
   "apkUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
   "downloadUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
-  "latestVersion": "2.4.3",
-  "latestVersionCode": 57,
-  "message": "تحديث جديد 2.4.3 متاح الآن:\n- إصلاح ظهور رقم السؤال والدرجة في المعاينة وPDF\n- إزالة الشريط الأسود أعلى شاشة أندرويد",
-  "minVersionCode": 57,
+  "latestVersion": "2.4.4",
+  "latestVersionCode": 61,
+  "message": "تحديث جديد 2.4.4 متاح الآن:\n- إصلاحات مادة الإنجليزي: ظهور الكتابة أثناء التحرير ونزول سطر بعد الدرجة بين قوسين والكتابة من اليسار وعنوان السؤال بجانب Q1/Q2 عريضاً\n- إضافة «إدارة» متوسطة فوق اسم المدرسة",
+  "minVersionCode": 61,
   "notes": [
-    "إصلاح ظهور رقم السؤال والدرجة في المعاينة وPDF",
-    "إزالة الشريط الأسود أعلى شاشة أندرويد"
+    "إصلاحات مادة الإنجليزي: ظهور الكتابة أثناء التحرير ونزول سطر بعد الدرجة بين قوسين والكتابة من اليسار وعنوان السؤال بجانب Q1/Q2 عريضاً",
+    "إضافة «إدارة» متوسطة فوق اسم المدرسة"
   ],
-  "versionCode": 57,
-  "versionName": "2.4.3"
+  "versionCode": 61,
+  "versionName": "2.4.4"
 }
