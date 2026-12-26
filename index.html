@@ -926,8 +926,8 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .pq-top{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(8px * var(--fs));margin-bottom:calc(5px * var(--fs))}
 .pq-head{display:flex;align-items:flex-start;gap:calc(8px * var(--fs));flex:1;min-width:0}
 .pq-title{font-weight:600;font-size:calc(14px * var(--fs));line-height:1.85;min-width:0;flex:1}
-.pq-pill{background:var(--accent);color:#fff;padding:calc(2px * var(--fs)) calc(11px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:800;font-size:calc(12.8px * var(--fs))}
-.pq-mark{background:#1e293b;color:#fff;padding:calc(2px * var(--fs)) calc(10px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:700;font-size:calc(11.8px * var(--fs));white-space:nowrap}
+.pq-pill{flex:0 0 auto;white-space:nowrap;background:#ede9f5;color:#241d38;border:calc(1.6px * var(--fs)) solid var(--accent,#5A4E78);padding:calc(2px * var(--fs)) calc(11px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:800;font-size:calc(12.8px * var(--fs));-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pq-mark{background:#eef2f7;color:#0f172a;border:calc(1.4px * var(--fs)) solid #1e293b;padding:calc(2px * var(--fs)) calc(10px * var(--fs));border-radius:calc(6px * var(--fs));font-weight:700;font-size:calc(11.8px * var(--fs));white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pq-body{font-size:calc(14px * var(--fs));line-height:${(1.85 * ls).toFixed(2)}}
 .pq-branch-row{display:flex;align-items:baseline;gap:calc(6px * var(--fs));margin:calc(2px * var(--fs)) 0}
 .pq-branch-label{flex:0 0 auto;white-space:nowrap;font-weight:800}
@@ -5125,7 +5125,12 @@ function buildQuestionPaperHTML(q, qi, meta) {
 
   const mk = questionMark(q) > 0 ? `<span class="pq-mark pv-editable" data-pv-edit="qmark:${qi}" title="اضغط لتعديل درجة السؤال">${formatNum(questionMark(q))} ${meta.markWord}</span>` : '';
   const pre = q.pre ? `<div class="pq-pre pv-editable" data-pv-edit="qpre:${qi}" title="اضغط للتعديل">${formatInlineText(cleanHTML(q.pre))}</div>` : '';
-  const showTop = !!plainText(q.title) || (mk && branchMarkSum(q) <= 0);
+  /* Question number must always print: title text may live in a block
+     (passage/points) with q.title empty, which used to hide the whole
+     header incl. the number pill. Total mark still hides when branch
+     marks carry it and there is no title (unchanged behaviour). */
+  const showTop = !!plainText(q.title) || !!blocksHTML || !!mk;
+  const showMk = mk && (!!plainText(q.title) || branchMarkSum(q) <= 0) ? mk : '';
   return `
     <div class="pq-unit">
       ${pre}
@@ -5135,7 +5140,7 @@ function buildQuestionPaperHTML(q, qi, meta) {
             <span class="pq-pill pv-editable" data-pv-edit="qtitle:${qi}" title="اضغط للتعديل">${qPrefix(qi)}</span>
             <div class="pq-title pv-editable" data-pv-edit="qtitle:${qi}" title="اضغط للتعديل">${formatInlineText(cleanHTML(q.title || ''))}</div>
           </div>
-          ${mk}
+          ${showMk}
         </div>` : ''}
         ${blocksHTML ? `<div class="pq-body">${blocksHTML}</div>` : ''}
       </div>
@@ -5946,8 +5951,8 @@ async function exportWordDoc() {
       .note-bar{background:#fff;color:#0f172a;border:1.2pt solid ${primary};text-align:center;padding:5pt;font-weight:bold;margin-bottom:8pt}
       .pq-pre{font-weight:bold;color:${primary};margin:4pt 0 2pt}
       .pq-card{border:1pt solid #cbd5e1;padding:7pt;margin-bottom:8pt}
-      .pq-pill{background:${primary};color:#fff;padding:2pt 8pt;font-weight:bold}
-      .pq-mark{background:#1e293b;color:#fff;padding:2pt 7pt;font-weight:bold;float:left}
+      .pq-pill{background:#ede9f5;color:#241d38;border:1.2pt solid ${primary};padding:2pt 8pt;font-weight:bold}
+      .pq-mark{background:#eef2f7;color:#0f172a;border:1pt solid #1e293b;padding:2pt 7pt;font-weight:bold;float:left}
       .pq-branch-row{display:table;width:100%;margin:${(2 * ls).toFixed(1)}pt 0}.pq-branch-label,.pq-branch-txt,.pq-branch-mark{display:table-cell;vertical-align:top}.pq-branch-label{width:1%;white-space:nowrap;font-weight:bold;padding:0 3pt}.pq-branch-mark{width:1%;font-weight:bold;white-space:nowrap;padding:0 3pt}
       .quran-box{border:1.2pt double #64748b;padding:6pt 10pt;margin:4pt 0;background:#fdfcf7;text-align:justify}.quran-text{font-family:'Amiri','Traditional Arabic',serif;font-size:14pt;line-height:${(2 * ls).toFixed(2)}}.quran-ref{font-size:9pt;color:#475569;text-align:left}
       .poetry-tbl{width:100%;border-collapse:collapse}.poetry-tbl td{width:46%;padding:${(2 * ls).toFixed(1)}pt 2pt;font-weight:bold;line-height:${(1.85 * ls).toFixed(2)}}.poetry-tbl td.sep{width:8%;text-align:center}
@@ -6170,10 +6175,10 @@ function buildInlinePreviewHTML(q, qi) {
   }).join('');
   return `<div class="qpv-in" dir="${dir}" style="--ls:${getLineSpacing()}">
     ${q.pre ? `<div class="qpv-pre">${formatInlineText(cleanHTML(q.pre))}</div>` : ''}
-    ${title || (mk && branchMarkSum(q) <= 0) ? `<div class="qpv-head">
+    <div class="qpv-head">
       <div class="qpv-t"><b>${qPrefix(qi)}</b> ${formatInlineText(cleanHTML(q.title || ''))}</div>
-      ${mk}
-    </div>` : ''}
+      ${mk && (title || branchMarkSum(q) <= 0) ? mk : ''}
+    </div>
     ${body}
   </div>`;
 }
@@ -6676,7 +6681,7 @@ window.__handleBack=function(){
 
 
 /* Forced update check */
-const APP_VERSION_CODE = 54;
+const APP_VERSION_CODE = 57;
 const UPDATE_URL = 'https://raw.githubusercontent.com/leoemad86/examy-updates/main/update.json';
 const IOS_APP_URL = 'https://leoemad86.github.io/examy-updates/';
 function showUpdateBlock(msg, apkUrl, dismissible){
@@ -6829,6 +6834,8 @@ const WHATS_NEW = {
   versionCode: APP_VERSION_CODE,
   title: '✨ ما الجديد في هذا التحديث؟',
   items: [
+    '📱 إزالة الشريط الأسود أعلى الشاشة: صار التطبيق ملء الشاشة دون شريط اسم البرنامج، ودون تداخل مع أعلى الشاشة',
+    '🔢 إصلاح رقم السؤال في PDF: صار رقم كل سؤال رئيسي (س١، س٢…) بنص داكن وإطار واضح يظهر في المعاينة ومشاركة PDF والطباعة وكل القوالب',
     '📄 زرّا تصدير PDF صارا أعلى محرر الورقة أزراراً صغيرة: الصفحة الحالية أو كل الصفحات بملف A4 واحد مع الخلفية والنصوص والرسوم، عمودي أو أفقي، دون إنترنت',
     '🖼️ خلفية الورقة: معرض 20 خلفية مدرسية وشهادات جاهزة مضبوطة 100% على الورقة، أو ارفع خلفيتك، مع شفافية وملء/ملاءمة وتطبيق على كل الصفحات',
     '✍️ الكتابة على الورقة: حذف وتكرار بضغطة من فوق العنصر، رسوم ملونة أو عادية للتلوين، واتجاه ورقة عمودي أو أفقي',
@@ -7388,7 +7395,8 @@ html.is-android-app{--status-fallback:40px}
 .pv-edit-hint{width:100%;max-width:100%;overflow-wrap:anywhere;background:var(--primary-soft-2);color:var(--primary);border-bottom:1px solid var(--primary-border);font-size:12px;font-weight:800;text-align:center;padding:5px 8px;line-height:1.4}
 #pv .pv-editable{cursor:pointer;outline:1.5px dashed transparent;outline-offset:2px;border-radius:4px;transition:outline-color .15s,background .15s}
 #pv .pv-editable:hover,#pv .pv-editable:active,#pv .pv-editable:focus-visible{outline-color:var(--primary);background:rgba(90,78,120,.08)}
-.pdf-capture .pv-editable{outline:none!important;background:none!important;cursor:auto!important}
+.pdf-capture .pv-editable{outline:none!important;cursor:auto!important}
+.pdf-capture .pv-editable:not(.pq-pill):not(.pq-mark){background:none!important}
 .pv-ed-lbl{display:block;font-size:13px;font-weight:800;margin:10px 0 5px}
 .pv-ed-inp,.pv-ed-txt{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px;line-height:1.7}
 .pv-ed-txt{min-height:84px;resize:vertical}
@@ -7397,7 +7405,7 @@ html.is-android-app{--status-fallback:40px}
 .pv-ed-note{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:6px}
 .pv-ed-check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;margin-top:12px;cursor:pointer}
 .pv-ed-check input{width:20px;height:20px}
-@media print{.pv-edit-hint{display:none!important}#pv .pv-editable{outline:none!important;background:none!important;cursor:auto!important}}
+@media print{.pv-edit-hint{display:none!important}#pv .pv-editable{outline:none!important;cursor:auto!important}#pv .pv-editable:not(.pq-pill):not(.pq-mark){background:none!important}}
 
 /* إصلاح عرض أندرويد: المحتوى يملأ عرض الشاشة دائماً دون إزاحة أو فراغ جانبي،
    ودون تضخيم نص تلقائي من WebView عند تكبير خط النظام */

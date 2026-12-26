@@ -1,13 +1,14 @@
 {
   "apkUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
   "downloadUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
-  "latestVersion": "2.4.2",
-  "latestVersionCode": 54,
-  "message": "تحديث جديد 2.4.2 متاح الآن:\n- إصلاح مؤشر القوسين والحفظ أثناء الكتابة",
-  "minVersionCode": 54,
+  "latestVersion": "2.4.3",
+  "latestVersionCode": 57,
+  "message": "تحديث جديد 2.4.3 متاح الآن:\n- إصلاح ظهور رقم السؤال والدرجة في المعاينة وPDF\n- إزالة الشريط الأسود أعلى شاشة أندرويد",
+  "minVersionCode": 57,
   "notes": [
-    "إصلاح مؤشر القوسين والحفظ أثناء الكتابة"
+    "إصلاح ظهور رقم السؤال والدرجة في المعاينة وPDF",
+    "إزالة الشريط الأسود أعلى شاشة أندرويد"
   ],
-  "versionCode": 54,
-  "versionName": "2.4.2"
+  "versionCode": 57,
+  "versionName": "2.4.3"
 }
