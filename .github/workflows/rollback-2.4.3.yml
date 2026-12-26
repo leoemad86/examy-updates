@@ -1,0 +1,32 @@
+name: Roll back Examy Studio to 2.4.3
+on:
+  push:
+    paths: [".github/workflows/rollback-2.4.3.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Roll back links to 2.4.3 (57)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          git checkout ff04bbec4a38c0a694ab75993bd564ae5bd1508d -- index.html update.json sw.js
+          grep -q 'APP_VERSION_CODE = 57' index.html
+          grep -q '"latestVersionCode": 57' update.json
+          grep -q '"minVersionCode": 57' update.json
+          grep -q "examy-studio-v2.4.3-57" sw.js
+          gh release edit v2.4.3 --latest
+          rm -f .github/workflows/rollback-2.4.3.yml
+          git config user.name "leoemad86"
+          git config user.email "leoemad86@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Roll back Examy Studio links to 2.4.3 (57)"
+          git push origin HEAD:main
