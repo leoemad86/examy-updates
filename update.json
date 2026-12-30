@@ -2,14 +2,14 @@
   "apkUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
   "disabledVersionCodes": [],
   "downloadUrl": "https://github.com/leoemad86/examy-updates/releases/latest/download/examy-studio.apk",
-  "killBelowVersionCode": 73,
-  "latestVersion": "2.4.15",
-  "latestVersionCode": 73,
-  "message": "تحديث جديد 2.4.15 متاح الآن:\n- إصلاح الكتابة مع لوحة المفاتيح في أندرويد وآيفون: الكتابة ظاهرة أثناء الكتابة دون شاشة بيضاء ودون حجب شريط التنسيق لحقل الكتابة",
-  "minVersionCode": 73,
+  "killBelowVersionCode": 75,
+  "latestVersion": "2.4.17",
+  "latestVersionCode": 75,
+  "message": "تحديث جديد 2.4.17 متاح الآن:\n- إصلاح شريط التسطير والعريض في أندرويد وآيفون: صار أصغر وثابتاً أعلى شاشة الأسئلة، لا يطفو فوق لوحة المفاتيح ولا يحجب الكتابة",
+  "minVersionCode": 75,
   "notes": [
-    "إصلاح الكتابة مع لوحة المفاتيح في أندرويد وآيفون: الكتابة ظاهرة أثناء الكتابة دون شاشة بيضاء ودون حجب شريط التنسيق لحقل الكتابة"
+    "إصلاح شريط التسطير والعريض في أندرويد وآيفون: صار أصغر وثابتاً أعلى شاشة الأسئلة، لا يطفو فوق لوحة المفاتيح ولا يحجب الكتابة"
   ],
-  "versionCode": 73,
-  "versionName": "2.4.15"
+  "versionCode": 75,
+  "versionName": "2.4.17"
 }
